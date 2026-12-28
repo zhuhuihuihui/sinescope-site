@@ -52,43 +52,43 @@
     var p = S.findPeak(spec, ctx.sampleRate, an.fftSize, LO, HI);
     if (p && p.db > -85) {
       var n = S.noteFromFreq(p.hz);
-      $('pk').textContent = S.roundHz(p.hz) + ' Hz'; $('pkn').textContent = n.name + ' ' + (n.cents > 0 ? '+' : '') + n.cents + ' cents'; $('pkdb').textContent = Math.round(p.db) + ' dBFS';
+      $('pk').textContent = S.roundHz(p.hz) + ' Hz'; $('pkn').textContent = n.name + ' ' + (n.cents > 0 ? '+' : '') + n.cents + ' ' + S.t('cents'); $('pkdb').textContent = Math.round(p.db) + ' dBFS';
       var px = S.hzToX(p.hz, W, LO, HI); g.fillStyle = '#fff'; g.beginPath(); g.arc(px, yOf(p.db), 4, 0, 7); g.fill();
-    } else { $('pk').textContent = '–'; $('pkn').textContent = 'too quiet'; $('pkdb').textContent = ''; }
+    } else { $('pk').textContent = '–'; $('pkn').textContent = S.t('tooQuiet'); $('pkdb').textContent = ''; }
     if (cursorX >= 0) {
       var cf = S.xToHz(cursorX, W, LO, HI), cdb = valueAt(spec, cursorX, bw);
       g.strokeStyle = '#fff'; g.lineWidth = 1; g.beginPath(); g.moveTo(cursorX + 0.5, 0); g.lineTo(cursorX + 0.5, H - 18); g.stroke();
-      $('cur').textContent = 'Cursor ' + S.roundHz(cf) + ' Hz, ' + (isFinite(cdb) ? Math.round(cdb) : '–') + ' dB';
+      $('cur').textContent = S.t('cursor', { hz: S.roundHz(cf), db: isFinite(cdb) ? Math.round(cdb) : '–' });
     }
   }
   function start() {
     if (stream) { stop(); return; }
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').innerHTML = '<span class="err">This browser has no microphone access. Try Safari or Chrome over https.</span>'; return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { $('status').innerHTML = '<span class="err">' + S.t('noMic') + '</span>'; return; }
     var AC = window.AudioContext || window.webkitAudioContext; ctx = ctx || new AC(); if (ctx.resume) ctx.resume();
-    $('status').textContent = 'Asking for the microphone…';
+    $('status').textContent = S.t('asking');
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
       stream = s; an = ctx.createAnalyser(); an.fftSize = 8192; an.smoothingTimeConstant = 0.6;
       ctx.createMediaStreamSource(s).connect(an);
       HI = Math.min(20000, ctx.sampleRate / 2);
       spec = new Float32Array(an.frequencyBinCount); hold = new Float32Array(an.frequencyBinCount).fill(-Infinity);
-      $('start').textContent = 'Stop'; $('start').setAttribute('aria-pressed', 'true');
-      $('status').textContent = 'Listening. Resolution ' + (ctx.sampleRate / an.fftSize).toFixed(1) + ' Hz per bin.';
+      $('start').textContent = S.t('stop'); $('start').setAttribute('aria-pressed', 'true');
+      $('status').textContent = S.t('listening', { r: (ctx.sampleRate / an.fftSize).toFixed(1) });
       raf = requestAnimationFrame(frame);
     }).catch(function (err) {
-      var msg = (err && err.name === 'NotAllowedError') ? 'Microphone access was blocked. Allow the microphone for this site in your browser settings, then tap Start again.' : 'Could not open the microphone (' + (err && err.name || 'error') + ').';
+      var msg = (err && err.name === 'NotAllowedError') ? S.t('blocked') : S.t('openErr', { e: err && err.name || 'error' });
       $('status').innerHTML = '<span class="err">' + msg + '</span>';
     });
   }
   function stop() {
     cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; frozen = false;
-    $('freeze').textContent = 'Freeze'; $('freeze').setAttribute('aria-pressed', 'false');
-    $('start').textContent = 'Start analyzer'; $('start').setAttribute('aria-pressed', 'false'); $('status').textContent = 'Stopped. The microphone is off.';
+    $('freeze').textContent = S.t('freeze'); $('freeze').setAttribute('aria-pressed', 'false');
+    $('start').textContent = S.t('start'); $('start').setAttribute('aria-pressed', 'false'); $('status').textContent = S.t('micOff');
   }
   function setCursor(clientX) { var r = cv.getBoundingClientRect(); cursorX = Math.max(0, Math.min(W - 1, Math.round(clientX - r.left))); }
   document.addEventListener('DOMContentLoaded', function () {
     cv = $('spec'); g = cv.getContext('2d'); size(); window.addEventListener('resize', size);
     $('start').addEventListener('click', start);
-    $('freeze').addEventListener('click', function () { if (!stream) return; frozen = !frozen; this.textContent = frozen ? 'Unfreeze' : 'Freeze'; this.setAttribute('aria-pressed', String(frozen)); });
+    $('freeze').addEventListener('click', function () { if (!stream) return; frozen = !frozen; this.textContent = frozen ? S.t('unfreeze') : S.t('freeze'); this.setAttribute('aria-pressed', String(frozen)); });
     $('reset').addEventListener('click', function () { if (hold) hold.fill(-Infinity); });
     cv.addEventListener('pointerdown', function (e) { setCursor(e.clientX); });
     cv.addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse' || e.buttons) setCursor(e.clientX); });

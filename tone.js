@@ -9,7 +9,7 @@
   function show() {
     var r = S.roundHz(freq), n = S.noteFromFreq(freq);
     $('fv').firstChild.nodeValue = r >= 1000 ? (r / 1000).toFixed(r >= 10000 ? 2 : 3).replace(/\.?0+$/, '') + ' k' : String(r) + ' ';
-    $('fnote').textContent = n.name + ' ' + (n.cents > 0 ? '+' : '') + n.cents + ' cents';
+    $('fnote').textContent = n.name + ' ' + (n.cents > 0 ? '+' : '') + n.cents + ' ' + S.t('cents');
     $('fpos').value = Math.round(S.hzToPos(freq)); $('fnum').value = r;
   }
   function setFreq(f) {
@@ -23,15 +23,15 @@
   function play() {
     if (osc) { stop(); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { $('status').innerHTML = '<span class="err">This browser does not support Web Audio.</span>'; return; }
+    if (!AC) { $('status').innerHTML = '<span class="err">' + S.t('noAudio') + '</span>'; return; }
     ctx = ctx || new AC(); if (ctx.resume) ctx.resume();
     osc = ctx.createOscillator(); gain = ctx.createGain();
     osc.type = wave; osc.frequency.value = freq;
     var t = ctx.currentTime;
     gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(S.dbToGain(volDb()), t, 0.02);
     osc.connect(gain); gain.connect(ctx.destination); osc.start(t);
-    $('play').textContent = 'Stop'; $('play').setAttribute('aria-pressed', 'true');
-    $('status').textContent = 'Playing. On iPhone, turn off silent mode if you hear nothing.';
+    $('play').textContent = S.t('stop'); $('play').setAttribute('aria-pressed', 'true');
+    $('status').textContent = S.t('playing') + S.t('sp') + S.t('silent');
   }
   function stop() {
     if (!osc) return;
@@ -39,7 +39,7 @@
     g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.02); o.stop(t + 0.2);
     setTimeout(function () { o.disconnect(); g.disconnect(); }, 400);
     osc = gain = null;
-    $('play').textContent = 'Play'; $('play').setAttribute('aria-pressed', 'false'); $('status').textContent = 'Stopped.';
+    $('play').textContent = S.t('play'); $('play').setAttribute('aria-pressed', 'false'); $('status').textContent = S.t('stopped');
   }
   document.addEventListener('DOMContentLoaded', function () {
     $('w-' + wave).checked = true; show(); setVol();

@@ -28,22 +28,22 @@
     s.connect(gain); s.start(); return s;
   }
   function play() {
-    if (src) { stop('Stopped.'); return; }
+    if (src) { stop(S.t('stopped')); return; }
     var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) { $('status').innerHTML = '<span class="err">This browser does not support Web Audio.</span>'; return; }
+    if (!AC) { $('status').innerHTML = '<span class="err">' + S.t('noAudio') + '</span>'; return; }
     ctx = ctx || new AC(); if (ctx.resume) ctx.resume();
     gain = ctx.createGain(); merger = ctx.createChannelMerger(2); merger.connect(ctx.destination);
     var t = ctx.currentTime; gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(S.dbToGain(volDb()), t, 0.05);
     route(); src = startSource();
     var mins = Number($('timer').value); endAt = mins ? Date.now() + mins * 60000 : 0;
     clearInterval(timer); timer = setInterval(tick, 1000); tick();
-    $('play').textContent = 'Stop'; $('play').setAttribute('aria-pressed', 'true');
+    $('play').textContent = S.t('stop'); $('play').setAttribute('aria-pressed', 'true');
   }
   function tick() {
     if (!src) return;
-    if (endAt && Date.now() >= endAt) { stop('Timer finished.'); return; }
+    if (endAt && Date.now() >= endAt) { stop(S.t('timerDone')); return; }
     var left = endAt ? Math.ceil((endAt - Date.now()) / 60000) : 0;
-    $('status').textContent = 'Playing ' + kind + ' noise' + (endAt ? ', stops in ' + left + ' min' : '') + '. On iPhone, turn off silent mode if you hear nothing.';
+    $('status').textContent = S.t('nPlay', { kind: S.t(kind) }) + (endAt ? S.t('nLeft', { n: left }) : '') + S.t('dot') + S.t('silent');
   }
   function stop(msg) {
     if (!src) return;
@@ -51,7 +51,7 @@
     g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.05); s.stop(t + 0.4);
     setTimeout(function () { s.disconnect(); g.disconnect(); m.disconnect(); }, 600);
     src = gain = merger = null; clearInterval(timer);
-    $('play').textContent = 'Play'; $('play').setAttribute('aria-pressed', 'false'); $('status').textContent = msg || 'Stopped.';
+    $('play').textContent = S.t('play'); $('play').setAttribute('aria-pressed', 'false'); $('status').textContent = msg || S.t('stopped');
   }
   document.addEventListener('DOMContentLoaded', function () {
     $('k-' + kind).checked = true;
